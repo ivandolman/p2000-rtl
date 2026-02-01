@@ -1,0 +1,72 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+.ENV/
+uv/
+.uv/
+venv.bak/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+wheels/
+share/python-wheels/
+
+# Installer / dependency dirs
+.eggs/
+parts/
+sdist/
+var/
+
+# PyCharm
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Tests / coverage / caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.cache/
+
+# Type checkers / linters
+.mypy_cache/
+.pyre/
+.pytype/
+.pyright/
+
+# Logs, DBs, runtime files
+*.log
+*.sqlite3
+*.db
+*.pid
+celerybeat-schedule
+
+# Environment / secrets
+.env
+.env.*
+
+# Misc
+*.manifest
+*.spec
+Thumbs.db
