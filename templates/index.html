@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2000 Monitor</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>P2000 Monitor</h1>
+            <div id="stats" class="stats-bar">
+                Loading stats...
+            </div>
+        </header>
+
+        <div class="controls">
+            <select id="service-filter">
+                <option value="">Alle Diensten</option>
+                <option value="Ambulance">Ambulance</option>
+                <option value="Brandweer">Brandweer</option>
+                <option value="Politie">Politie</option>
+                <option value="Traumahelikopter">Traumahelikopter</option>
+                <option value="KNRM">KNRM</option>
+            </select>
+            <input type="text" id="city-filter" placeholder="Filter op Stad (bijv. Rotterdam)">
+            <button onclick="refreshMessages()">Verversen</button>
+            <div class="auto-refresh">
+                <input type="checkbox" id="auto-refresh" checked>
+                <label for="auto-refresh">Auto</label>
+            </div>
+        </div>
+
+        <div id="messages-list" class="messages-grid">
+            <!-- Messages will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/messages';
+        const STATS_URL = '/api/stats';
+
+        async function fetchMessages() {
+            const service = document.getElementById('service-filter').value;
+            const city = document.getElementById('city-filter').value;
+            
+            let url = `${API_URL}?limit=50`;
+            if (service) url += `&service=${service}`;
+            if (city) url += `&city=${city}`;
+
+            try {
+                const response = await fetch(url);
+                const messages = await response.json();
+                renderMessages(messages);
+            } catch (error) {
+                console.error('Error fetching messages:', error);
+            }
+        }
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(STATS_URL);
+                const stats = await response.json();
+                const parts = Object.entries(stats.services).map(([k, v]) => `${k}: ${v}`).join(' | ');
+                document.getElementById('stats').innerText = `Totaal: ${stats.total} | ${parts}`;
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+
+        function renderMessages(messages) {
+            const list = document.getElementById('messages-list');
+            list.innerHTML = '';
+
+            messages.forEach(msg => {
+                const card = document.createElement('div');
+                card.className = `message-card service-${msg.service ? msg.service.toLowerCase() : 'unknown'}`;
+                
+                // Format Date
+                const date = new Date(msg.timestamp);
+                const timeStr = date.toLocaleTimeString('nl-NL');
+                const dateStr = date.toLocaleDateString('nl-NL');
+
+                card.innerHTML = `
+                    <div class="meta">
+                        <span class="timestamp">${dateStr} ${timeStr}</span>
+                        <span class="badge priority">${msg.priority || '-'}</span>
+                        <span class="badge service">${msg.service}</span>
+                        ${msg.city ? `<span class="badge city">${msg.city}</span>` : ''}
+                    </div>
+                    <div class="content">
+                        ${msg.message_text}
+                    </div>
+                    <div class="footer">
+                        <span class="capcodes">${msg.capcodes.join(' ')}</span>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function refreshMessages() {
+            fetchMessages();
+            fetchStats();
+        }
+
+        // Initial Load
+        refreshMessages();
+
+        // Auto Refresh
+        setInterval(() => {
+            if (document.getElementById('auto-refresh').checked) {
+                refreshMessages();
+            }
+        }, 5000);
+
+        // Event Listeners
+        document.getElementById('service-filter').addEventListener('change', refreshMessages);
+        document.getElementById('city-filter').addEventListener('input', () => {
+            // Debounce could be added here
+            refreshMessages();
+        });
+
+    </script>
+</body>
+</html>
