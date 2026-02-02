@@ -2,6 +2,7 @@ import argparse
 import logging
 import signal
 import sys
+import hashlib
 from .receiver import RTLReceiver
 from .decoder import P2000Decoder
 from .web import app, add_message
@@ -14,12 +15,37 @@ logger = logging.getLogger("Main")
 
 decoder = P2000Decoder()
 
+# Deduplication for file logging
+SEEN_HASHES = set()
+MAX_SEEN = 1000
+
+def log_to_file(msg):
+    # Create a unique hash for the message to detect duplicates
+    # We use timestamp, capcodes, and text
+    unique_str = f"{msg.raw_timestamp}|{' '.join(msg.capcodes)}|{msg.message_text}"
+    msg_hash = hashlib.md5(unique_str.encode('utf-8')).hexdigest()
+    
+    if msg_hash in SEEN_HASHES:
+        return
+
+    SEEN_HASHES.add(msg_hash)
+    if len(SEEN_HASHES) > MAX_SEEN:
+        SEEN_HASHES.pop()
+        
+    try:
+        with open("messages.log", "a", encoding="utf-8") as f:
+            # Format: Timestamp | Service | Priority | City | Message
+            f.write(f"{msg.raw_timestamp} | {msg.service} | {msg.priority or '-'} | {msg.city or '-'} | {msg.message_text}\n")
+    except Exception as e:
+        logger.error(f"Failed to write to log file: {e}")
+
 def message_handler(line):
     try:
         msg = decoder.decode_line(line)
         if msg:
             logger.info(f"Decoded: [{msg.service}] {msg.message_text[:60]}...")
             add_message(msg)
+            log_to_file(msg)
     except Exception as e:
         logger.error(f"Error decoding line: {e}")
 
